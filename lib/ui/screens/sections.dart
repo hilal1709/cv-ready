@@ -9,6 +9,7 @@ import '../../core/theme/palette.dart';
 import '../../data/models.dart';
 import '../../services/ai_service.dart';
 import '../../services/ats_scorer.dart';
+import '../../services/resume_order.dart';
 import '../../state/resume_store.dart';
 import '../kit/clay_widgets.dart';
 import '../kit/feedback.dart';
@@ -377,6 +378,35 @@ class _Tip extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 18),
     child: ClayBanner(title: 'Tips ATS', message: text, tone: Tone.warning),
+  );
+}
+
+class _NewestFirstButton extends StatelessWidget {
+  const _NewestFirstButton({required this.resume, required this.sort});
+  final Resume resume;
+  final bool Function() sort;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Align(
+      alignment: Alignment.centerRight,
+      child: ClayButton(
+        label: 'Urutkan dari tahun terbaru',
+        icon: HugeIcons.strokeRoundedSortDescending,
+        tone: ClayButtonTone.ghost,
+        compact: true,
+        onPressed: () {
+          FocusScope.of(context).unfocus();
+          if (sort()) {
+            context.read<ResumeStore>().touch(resume);
+            Toast.show(context, 'Urutan diperbarui.', tone: Tone.success);
+          } else {
+            Toast.show(context, 'Urutan sudah sesuai dengan tanggal yang diisi.');
+          }
+        },
+      ),
+    ),
   );
 }
 
@@ -767,6 +797,8 @@ class ExperienceSection extends StatelessWidget {
       ),
       children: [
         const _Tip('Urutkan dari yang terbaru. Tiap peran 2–5 poin, diawali kata kerja, dan sebisa mungkin ada angka.'),
+        if (r.data.experiences.length > 1)
+          _NewestFirstButton(resume: r, sort: r.data.sortExperiencesNewestFirst),
         if (r.data.experiences.isEmpty)
           const _EmptyHint('Magang, organisasi, freelance, dan proyek kampus juga dihitung.'),
         for (final e in r.data.experiences)
@@ -952,6 +984,8 @@ class EducationSection extends StatelessWidget {
           'Tulis nama kampus dan gelar lengkap dalam bahasa Inggris, misalnya "Bachelor of Computer Science".',
         ),
         if (r.data.education.isEmpty) const _EmptyHint('Belum ada pendidikan.'),
+        if (r.data.education.length > 1)
+          _NewestFirstButton(resume: r, sort: r.data.sortEducationNewestFirst),
         for (final e in r.data.education)
           _EntryCard(
             title: e.school.isEmpty ? 'Tanpa nama institusi' : e.school,
@@ -1289,6 +1323,8 @@ class CertificationsSection extends StatelessWidget {
       children: [
         if (r.data.certifications.isEmpty)
           const _EmptyHint('Sertifikat resmi (Google, AWS, TOEFL/IELTS, BNSP) menambah kata kunci yang dicari ATS.'),
+        if (r.data.certifications.length > 1)
+          _NewestFirstButton(resume: r, sort: r.data.sortCertificationsNewestFirst),
         for (final cert in r.data.certifications)
           Container(
             key: ObjectKey(cert),
